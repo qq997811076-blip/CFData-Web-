@@ -18,7 +18,7 @@ jobs:
 
       - name: Download source repository ZIP
         run: |
-          curl -fL "https://github.com/qq997811076-blip/CFST-GUI/archive/refs/heads/master.zip" -o /tmp/cfst-gui-source.zip
+          curl -fL "https://github.com/qq997811076-blip/CFData-WEB/archive/refs/heads/main.zip" -o /tmp/cfst-gui-source.zip
 
       - name: Extract source and copy files
         run: |
@@ -47,5 +47,5 @@ jobs:
             exit 0
           fi
 
-          git commit -m "Import CFST-GUI source"
+          git commit -m "Import CFData-WEB source"
           git push origin HEAD:main
