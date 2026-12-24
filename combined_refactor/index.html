@@ -6144,7 +6144,8 @@
                     applySpeedUrlConfig('nsbSpeedUrl', 'nsbSpeedUrlPreset', speedDefault);
                     applySpeedURLStatus(msg.data.speedURLStatus);
                     applyProxyStatus(msg.data.proxyStatus);
-                    renderVersionInfo(msg.data || {});
+                    const versionLine = document.getElementById('versionLine');
+                    if (versionLine) versionLine.textContent = msg.data.version || 'dev';
                     autoLoadConfig();
                     break;
                 case 'speed_url_status':
@@ -6159,9 +6160,6 @@
                         if (input && (msg.data?.saved !== false)) input.value = '';
                     }
                     showNoticeCard((msg.data && msg.data.message) || '代理设置已保存并生效');
-                    break;
-                case 'version_info':
-                    renderVersionInfo(msg.data || {});
                     break;
                 case 'config_data':
                     applyConfigValues(mapCLIConfigToForm(msg.data));
@@ -6525,28 +6523,6 @@
                         }, 100);
                     }
                     break;
-            }
-        }
-
-        function renderVersionInfo(data) {
-            const el = document.getElementById('versionLine');
-            if (!el) return;
-            const version = data.version || 'dev';
-            const latest = data.latest || '';
-            const releaseURL = data.releaseURL || 'https://github.com/PoemMisty/CFData-WEB/releases/latest';
-            let html = escapeHTML(version);
-            if (data.hasUpdate && latest) {
-                html += ` <a href="${releaseURL}" target="_blank" rel="noopener noreferrer">发现新版本 ${escapeHTML(latest)}</a>`;
-            } else if (data.error) {
-                html += ` <span id="versionCheckError">更新检测失败</span>`;
-            }
-            el.innerHTML = html;
-            if (data.error) {
-                window.clearTimeout(renderVersionInfo.errorTimer);
-                renderVersionInfo.errorTimer = window.setTimeout(() => {
-                    const tip = document.getElementById('versionCheckError');
-                    if (tip) tip.remove();
-                }, 10000);
             }
         }
 

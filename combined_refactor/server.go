@@ -81,24 +81,12 @@ func handleWebSocket(w http.ResponseWriter, r *http.Request) {
 		"speedTestWorkers": speedTestWorkers,
 		"debug":            debugMode,
 		"version":          appVersion,
-		"releaseURL":       releaseLatestURL,
 		"speedURLStatus":   speedURLStatusPayload(),
 		"proxyStatus":      map[string]interface{}{"configured": managementProxyConfigured(), "source": proxySourceLabel()},
 	})
 	if backgroundSession := currentBackgroundTaskSession(); backgroundSession != nil {
 		session.sendWSMessage("background_task_found", backgroundSession.backgroundSummary())
 	}
-	safeGo("version-check", session, func() {
-		ctx, cancel := context.WithTimeout(r.Context(), 7*time.Second)
-		defer cancel()
-		info, err := getLatestRelease(ctx)
-		if err != nil {
-			recordDebugError("version_check", err.Error())
-			session.sendWSMessage("version_info", map[string]interface{}{"version": appVersion, "releaseURL": releaseLatestURL, "error": err.Error()})
-			return
-		}
-		session.sendWSMessage("version_info", map[string]interface{}{"version": appVersion, "latest": info.TagName, "releaseURL": releaseLatestURL, "hasUpdate": versionIsOlder(appVersion, info.TagName)})
-	})
 
 	safeHandler := func(name string, fn func(json.RawMessage), data json.RawMessage) {
 		defer func() {
