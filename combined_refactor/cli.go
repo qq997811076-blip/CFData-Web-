@@ -1392,7 +1392,7 @@ func printCLIUsage() {
 	printBanner()
 	fmt.Fprintf(flag.CommandLine.Output(), "%s\n", colorize("CFData 命令行帮助", ansiBold+ansiGreen))
 	fmt.Fprintf(flag.CommandLine.Output(), "版本: %s\n", appVersion)
-	checkAndPrintUpdate("")
+
 	fmt.Fprintf(flag.CommandLine.Output(), "\n")
 	fmt.Fprintf(flag.CommandLine.Output(), "默认行为: 不带 -cli 时启动 Web 服务；-cli 进入交互菜单；-cli qs 按配置快速启动\n")
 	fmt.Fprintf(flag.CommandLine.Output(), "CLI 用法: 程序名 -cli（菜单）或 -cli qs（快速启动）或 -cli -mode=official ...（直接执行）\n")
