@@ -1,0 +1,51 @@
+name: Extract ZIP to Main Directory
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GH_PAT }}
+
+      - name: Download source repository ZIP
+        run: |
+          curl -fL "https://github.com/qq997811076-blip/CFData-WEB/archive/refs/heads/main.zip" -o /tmp/cfdata-web-source.zip
+
+      - name: Extract source and copy files
+        run: |
+          mkdir -p /tmp/cfdata-web-source
+          unzip -q /tmp/cfdata-web-source.zip -d /tmp/cfdata-web-source
+
+          shopt -s dotglob nullglob
+          entries=(/tmp/cfdata-web-source/*)
+          if [ "${#entries[@]}" -eq 1 ] && [ -d "${entries[0]}" ]; then
+            SOURCE_DIR="${entries[0]}"
+          else
+            SOURCE_DIR="/tmp/cfdata-web-source"
+          fi
+
+          cp -a "$SOURCE_DIR"/. ./
+          rm -f /tmp/cfdata-web-source.zip
+
+      - name: Commit and push to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+
+          git commit -m "Import CFData-WEB source"
+          git push origin HEAD:main
