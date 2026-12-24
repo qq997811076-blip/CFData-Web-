@@ -1289,7 +1289,6 @@ func runOfficialSpeedTests(ctx context.Context, session *appSession, results []T
 func printCLIConfig(cfg *cliConfig) {
 	fmt.Printf("%s %s\n", colorize("CFData-WEB 版本:", ansiBold+ansiGreen), appVersion)
 	fmt.Printf("%s %s\n", colorize("调试等级:", ansiBold+ansiGreen), debugFlagValue{}.String())
-	checkAndPrintUpdate("")
 
 	line := func(label, value string) {
 		fmt.Printf("  %s：%s\n", label, value)
