@@ -79,10 +79,22 @@ jobs:
         env:
           ANDROID_VERSION_NAME: ${{ steps.set-version.outputs.VERSION }}
         run: gradle assembleUnsigned --no-daemon
+      - name: Checkout Central Signing Materials
+        uses: actions/checkout@v7
+        with:
+          repository: qq997811076-blip/Android-Signing
+          ref: main
+          token: ${{ secrets.SIGNING_TOKEN }}
+          path: android-signing
+
       - name: Sign and Verify Installable APK
         shell: bash
+        env:
+          SIGNING_PROPERTIES: android-signing/signing.properties
+          SIGNING_KEYSTORE: android-signing/nagram-release.jks
         run: |
           set -euo pipefail
+          set +x
 
           echo "Searching for the APK actually produced by Gradle..."
           mapfile -t apk_candidates < <(find app/build/outputs -type f -name '*.apk' -print 2>/dev/null | sort)
@@ -106,31 +118,36 @@ jobs:
             exit 1
           fi
 
+          if [ ! -s "$SIGNING_PROPERTIES" ] || [ ! -s "$SIGNING_KEYSTORE" ]; then
+            echo "::error::Central signing materials are unavailable."
+            exit 1
+          fi
+
+          STORE_PASSWORD="$(sed -n 's/^storePassword=//p' "$SIGNING_PROPERTIES" | head -n 1)"
+          KEY_ALIAS="$(sed -n 's/^keyAlias=//p' "$SIGNING_PROPERTIES" | head -n 1)"
+          KEY_PASSWORD="$(sed -n 's/^keyPassword=//p' "$SIGNING_PROPERTIES" | head -n 1)"
+
+          if [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Central signing configuration is incomplete."
+            exit 1
+          fi
+
           apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
           if [ -z "$apksigner" ] || [ ! -x "$apksigner" ]; then
             echo "::error::apksigner was not found in Android SDK build-tools."
             exit 1
           fi
 
-          # Generate a temporary Android debug key locally on the runner.
-          # No user-provided JKS, repository secret, or Release signing is used.
-          keytool -genkeypair -v \
-            -keystore "$RUNNER_TEMP/cfdata-debug.keystore" \
-            -storepass android \
-            -alias androiddebugkey \
-            -keypass android \
-            -dname "CN=Android Debug,O=Android,C=US" \
-            -keyalg RSA -keysize 2048 -validity 10000
-
           signed_apk="$RUNNER_TEMP/cfdata-android-arm64-signed.apk"
           "$apksigner" sign \
-            --ks "$RUNNER_TEMP/cfdata-debug.keystore" \
-            --ks-pass pass:android \
-            --key-pass pass:android \
-            --ks-key-alias androiddebugkey \
+            --ks "$SIGNING_KEYSTORE" \
+            --ks-pass "pass:$STORE_PASSWORD" \
+            --key-pass "pass:$KEY_PASSWORD" \
+            --ks-key-alias "$KEY_ALIAS" \
             --out "$signed_apk" \
             "$apk_file"
 
+          unset STORE_PASSWORD KEY_PASSWORD KEY_ALIAS
           "$apksigner" verify --verbose --print-certs "$signed_apk"
           test -s "$signed_apk"
           echo "Signed APK: $signed_apk ($(stat -c%s "$signed_apk") bytes)"
